@@ -9,6 +9,71 @@ import { prisma } from "../../lib/prisma";
 import { AppointmentStatus } from './../../generated/prisma/enums';
 import { IBookAppointmentPayload } from "./appointment.interface";
 import AppError from "../../errorHelpers/appError";
+import { Prisma } from "../../generated/prisma/client";
+import {
+    claimAppointmentHold,
+    clearAppointmentHold,
+    getAppointmentHoldOwner,
+    releaseAppointmentHold,
+} from "../doctorSchedule/doctorSchedule.service";
+
+const reserveDoctorSchedule = async (
+    tx: Prisma.TransactionClient,
+    doctorId: string,
+    scheduleId: string,
+) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${doctorId}:${scheduleId}`}))`
+
+    const reservedSlot = await tx.doctorSchedules.updateMany({
+        where: {
+            doctorId,
+            scheduleId,
+            isBooked: false,
+        },
+        data: {
+            isBooked: true,
+        },
+    })
+
+    if (reservedSlot.count !== 1) {
+        throw new AppError(status.CONFLICT, "This appointment time is no longer available")
+    }
+}
+
+const isUniqueAppointmentConflict = (error: unknown) =>
+    error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002"
+
+const runWithAppointmentHold = async <T>(
+    doctorId: string,
+    scheduleId: string,
+    userId: string,
+    work: () => Promise<T>,
+): Promise<T> => {
+    const existingHolder = await getAppointmentHoldOwner(doctorId, scheduleId)
+    if (existingHolder && existingHolder !== userId) {
+        throw new AppError(status.CONFLICT, "This appointment time is currently being selected")
+    }
+
+    const claimed = await claimAppointmentHold(doctorId, scheduleId, userId)
+    if (!claimed) {
+        throw new AppError(status.CONFLICT, "This appointment time is currently being selected")
+    }
+
+    try {
+        const result = await work()
+        await clearAppointmentHold(doctorId, scheduleId).catch((error) => {
+            console.warn("Failed to clear appointment hold after booking:", error)
+        })
+        return result
+    } catch (error) {
+        if (!existingHolder) {
+            await releaseAppointmentHold(doctorId, scheduleId, userId).catch((releaseError) => {
+                console.warn("Failed to release temporary appointment hold after booking error:", releaseError)
+            })
+        }
+        throw error
+    }
+}
 
 // Pay Now Book Appointment
 const bookAppointment = async (payload: IBookAppointmentPayload, user: IRequestUser) => {
@@ -44,21 +109,12 @@ const bookAppointment = async (payload: IBookAppointmentPayload, user: IRequestU
 
     const videoCallingId = String(uuidv7())
 
-    const result = await prisma.$transaction(async (tx) => {
-        const reservedSlot = await tx.doctorSchedules.updateMany({
-            where: {
-                doctorId: doctorData.id,
-                scheduleId: scheduleData.id,
-                isBooked: false
-            },
-            data: {
-                isBooked: true
-            }
-        });
-
-        if (reservedSlot.count !== 1) {
-            throw new AppError(status.CONFLICT, "This appointment time is no longer available");
-        }
+    const result = await runWithAppointmentHold(
+        doctorData.id,
+        scheduleData.id,
+        user.userId,
+        () => prisma.$transaction(async (tx) => {
+        await reserveDoctorSchedule(tx, doctorData.id, scheduleData.id)
 
         const appointmentData = await tx.appointment.create({
             data: {
@@ -67,6 +123,11 @@ const bookAppointment = async (payload: IBookAppointmentPayload, user: IRequestU
                 scheduleId: scheduleData.id,
                 videoCallingId
             }
+        }).catch((error) => {
+            if (isUniqueAppointmentConflict(error)) {
+                throw new AppError(status.CONFLICT, "This appointment time is no longer available")
+            }
+            throw error
         })
 
         //payment integration start
@@ -113,7 +174,7 @@ const bookAppointment = async (payload: IBookAppointmentPayload, user: IRequestU
         }
 
 
-    })
+    }))
 
     return {
         appointment: result.appointmentData,
@@ -376,21 +437,12 @@ const bookAppointmentWithPayLater = async (payload: IBookAppointmentPayload, use
 
     const videoCallingId = String(uuidv7())
 
-    const result = await prisma.$transaction(async (tx) => {
-        const reservedSlot = await tx.doctorSchedules.updateMany({
-            where: {
-                doctorId: doctorData.id,
-                scheduleId: scheduleData.id,
-                isBooked: false
-            },
-            data: {
-                isBooked: true
-            }
-        });
-
-        if (reservedSlot.count !== 1) {
-            throw new AppError(status.CONFLICT, "This appointment time is no longer available");
-        }
+    const result = await runWithAppointmentHold(
+        doctorData.id,
+        scheduleData.id,
+        user.userId,
+        () => prisma.$transaction(async (tx) => {
+        await reserveDoctorSchedule(tx, doctorData.id, scheduleData.id)
 
         const appointmentData = await tx.appointment.create({
             data: {
@@ -399,6 +451,11 @@ const bookAppointmentWithPayLater = async (payload: IBookAppointmentPayload, use
                 scheduleId: scheduleData.id,
                 videoCallingId
             }
+        }).catch((error) => {
+            if (isUniqueAppointmentConflict(error)) {
+                throw new AppError(status.CONFLICT, "This appointment time is no longer available")
+            }
+            throw error
         })
 
         const transactionId = String(uuidv7());
@@ -418,7 +475,7 @@ const bookAppointmentWithPayLater = async (payload: IBookAppointmentPayload, use
         }
 
 
-    })
+    }))
 
     return result
 

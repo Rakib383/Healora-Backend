@@ -6,6 +6,29 @@ import { prisma } from "../../lib/prisma";
 import { QueryBuilder } from "../../utils/QueryBuilder";
 import { doctorScheduleFilterableFields, doctorScheduleSearchableFields } from "./doctorSchedule.constant";
 import { ICreateDoctorSchedulePayload, IUpdateDoctorSchedulePayload } from "./doctorSchedule.interface";
+import { redisService } from "../../lib/redis";
+import AppError from "../../errorHelpers/appError";
+import status from "http-status";
+
+const appointmentHoldTtlSeconds = 300;
+const getAppointmentHoldKey = (doctorId: string, scheduleId: string) =>
+    `appointment_hold:${doctorId}:${scheduleId}`;
+
+export const getAppointmentHoldOwner = async (doctorId: string, scheduleId: string) =>
+    redisService.getOwner(getAppointmentHoldKey(doctorId, scheduleId));
+
+export const claimAppointmentHold = async (doctorId: string, scheduleId: string, userId: string) =>
+    redisService.setIfAbsentOrMatches(
+        getAppointmentHoldKey(doctorId, scheduleId),
+        userId,
+        appointmentHoldTtlSeconds,
+    );
+
+export const clearAppointmentHold = async (doctorId: string, scheduleId: string) =>
+    redisService.deleteHold(getAppointmentHoldKey(doctorId, scheduleId));
+
+export const releaseAppointmentHold = async (doctorId: string, scheduleId: string, userId: string) =>
+    redisService.deleteIfMatches(getAppointmentHoldKey(doctorId, scheduleId), userId);
 
 const createMyDoctorSchedule = async (user: IRequestUser, payload: ICreateDoctorSchedulePayload) => {
     const doctorData = await prisma.doctor.findUniqueOrThrow({
@@ -113,7 +136,7 @@ const getDoctorScheduleById = async (doctorId: string, scheduleId: string) => {
 }
 
 const getAvailableDoctorSchedules = async (doctorId: string) => {
-    return prisma.doctorSchedules.findMany({
+    const slots = await prisma.doctorSchedules.findMany({
         where: {
             doctorId,
             isBooked: false,
@@ -138,7 +161,67 @@ const getAvailableDoctorSchedules = async (doctorId: string) => {
             }
         }
     });
+
+    return Promise.all(slots.map(async (slot) => {
+        const holder = await redisService.getOwner(getAppointmentHoldKey(doctorId, slot.scheduleId))
+        return {
+            ...slot,
+            reserved: Boolean(holder),
+            reservedBy: holder,
+        }
+    }))
 };
+
+const reserveAppointmentSlot = async (doctorId: string, scheduleId: string, user: IRequestUser) => {
+    const slot = await prisma.doctorSchedules.findUnique({
+        where: {
+            doctorId_scheduleId: {
+                doctorId,
+                scheduleId,
+            }
+        },
+        include: {
+            schedule: {
+                select: {
+                    startDateTime: true,
+                },
+            },
+            doctor: {
+                select: {
+                    user: {
+                        select: {
+                            deletedAt: true,
+                            status: true,
+                        },
+                    },
+                },
+            },
+        },
+    })
+
+    if (
+        !slot
+        || slot.isBooked
+        || slot.schedule.startDateTime <= new Date()
+        || slot.doctor.user.deletedAt !== null
+        || slot.doctor.user.status !== UserStatus.ACTIVE
+    ) {
+        throw new AppError(status.CONFLICT, "This appointment time is no longer available")
+    }
+
+    const reserved = await claimAppointmentHold(doctorId, scheduleId, user.userId)
+
+    if (!reserved) {
+        throw new AppError(status.CONFLICT, "This appointment time is currently being selected")
+    }
+
+    return { reserved: true, expiresInSeconds: appointmentHoldTtlSeconds }
+}
+
+const releaseAppointmentSlot = async (doctorId: string, scheduleId: string, user: IRequestUser) => {
+    await releaseAppointmentHold(doctorId, scheduleId, user.userId)
+    return { reserved: false }
+}
 
 
 const updateMyDoctorSchedule = async (user: IRequestUser, payload: IUpdateDoctorSchedulePayload) => {
@@ -204,5 +287,7 @@ export const DoctorScheduleService = {
     getAvailableDoctorSchedules,
     updateMyDoctorSchedule,
     deleteMyDoctorSchedule,
-    getMyDoctorSchedules
+    getMyDoctorSchedules,
+    reserveAppointmentSlot,
+    releaseAppointmentSlot,
 }

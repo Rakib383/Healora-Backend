@@ -65,6 +65,34 @@ const getAvailableDoctorSchedules = catchAsync(async (req: Request, res: Respons
     });
 });
 
+const reserveAppointmentSlot = catchAsync(async (req: Request, res: Response) => {
+    const result = await DoctorScheduleService.reserveAppointmentSlot(
+        req.params.doctorId as string,
+        req.params.scheduleId as string,
+        req.user,
+    )
+    sendResponse(res, {
+        success: true,
+        httpStatusCode: status.OK,
+        message: "Appointment slot reserved for booking",
+        data: result,
+    })
+})
+
+const releaseAppointmentSlot = catchAsync(async (req: Request, res: Response) => {
+    const result = await DoctorScheduleService.releaseAppointmentSlot(
+        req.params.doctorId as string,
+        req.params.scheduleId as string,
+        req.user,
+    )
+    sendResponse(res, {
+        success: true,
+        httpStatusCode: status.OK,
+        message: "Appointment slot reservation released",
+        data: result,
+    })
+})
+
 const updateMyDoctorSchedule = catchAsync(async (req: Request, res: Response) => {
     const payload = req.body;
     const user = req.user;
@@ -95,6 +123,8 @@ export const DoctorScheduleController = {
     getAllDoctorSchedules,
     getDoctorScheduleById,
     getAvailableDoctorSchedules,
+    reserveAppointmentSlot,
+    releaseAppointmentSlot,
     updateMyDoctorSchedule,
     deleteMyDoctorSchedule
 }

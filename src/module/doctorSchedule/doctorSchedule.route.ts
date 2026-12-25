@@ -12,6 +12,8 @@ router.post("/create-my-doctor-schedule",
 router.get("/my-doctor-schedules", checkAuth(Role.DOCTOR), DoctorScheduleController.getMyDoctorSchedules);
 router.get("/", checkAuth(Role.ADMIN, Role.SUPER_ADMIN), DoctorScheduleController.getAllDoctorSchedules);
 router.get("/available/:doctorId", DoctorScheduleController.getAvailableDoctorSchedules);
+router.post("/available/:doctorId/:scheduleId/reserve", checkAuth(Role.PATIENT), DoctorScheduleController.reserveAppointmentSlot);
+router.delete("/available/:doctorId/:scheduleId/reserve", checkAuth(Role.PATIENT), DoctorScheduleController.releaseAppointmentSlot);
 router.get("/:doctorId/schedule/:scheduleId", checkAuth(Role.ADMIN, Role.SUPER_ADMIN), DoctorScheduleController.getDoctorScheduleById);
 router.patch("/update-my-doctor-schedule",
     checkAuth(Role.DOCTOR),

@@ -61,7 +61,7 @@ const createSchedule = async (payload: ICreateSchedulePayload) => {
     if (!firstSchedule || !lastSchedule) return []
 
     return prisma.$transaction(async (transaction) => {
-        await transaction.$queryRaw`SELECT pg_advisory_xact_lock(${scheduleCreationLockNamespace}, ${scheduleCreationLockId})`
+        await transaction.$executeRaw`SELECT pg_advisory_xact_lock(${scheduleCreationLockNamespace}, ${scheduleCreationLockId})`
 
         const existingSchedules = await transaction.schedule.findMany({
             where: {

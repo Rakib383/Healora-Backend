@@ -42,7 +42,6 @@ interface EnvConfig {
     SUPER_ADMIN_PASSWORD: string;
     RAG:{
         OPENROUTER_API_KEY:string;
-        OPENROUTER_EMBEDDING_MODEL:string;
         OPENROUTER_LLM_MODEL:string;
         GEMINI_API_KEY:string;
         GEMINI_EMBEDDING_MODEL:string;
@@ -54,7 +53,6 @@ const loadEnvVariables = (): EnvConfig => {
 
     const requireEnvVariables = [
         'NODE_ENV',
-        'PORT',
         'DATABASE_URL',
         'BETTER_AUTH_SECRET',
         'BETTER_AUTH_URL',
@@ -93,7 +91,7 @@ const loadEnvVariables = (): EnvConfig => {
 
     return {
         NODE_ENV: process.env.NODE_ENV as string,
-        PORT: process.env.PORT as string,
+        PORT: process.env.PORT || "5000",
         DATABASE_URL: process.env.DATABASE_URL as string,
         REDIS_URL: process.env.REDIS_URL as string,
         BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET as string,
@@ -128,7 +126,6 @@ const loadEnvVariables = (): EnvConfig => {
         SUPER_ADMIN_PASSWORD: process.env.SUPER_ADMIN_PASSWORD as string,
         RAG: {
             OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY as string,
-            OPENROUTER_EMBEDDING_MODEL: process.env.OPENROUTER_EMBEDDING_MODEL as string,
             OPENROUTER_LLM_MODEL: process.env.OPENROUTER_LLM_MODEL as string,
             GEMINI_API_KEY: process.env.GEMINI_API_KEY as string,
             GEMINI_EMBEDDING_MODEL: process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001",

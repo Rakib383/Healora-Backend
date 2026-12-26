@@ -4,12 +4,13 @@ import { prisma } from "./prisma";
 import { Role, UserStatus } from "../generated/prisma/enums";
 import { envVars } from "../config/env";
 import ms, { StringValue } from "ms";
-import { bearer, emailOTP } from "better-auth/plugins";
+import { bearer, emailOTP, oAuthProxy } from "better-auth/plugins";
 import { sendEmail } from "../utils/email";
 
 
 export const auth = betterAuth({
-    baseURL: envVars.BETTER_AUTH_URL,
+    baseURL: envVars.FRONTEND_URL,
+    trustedOrigins:[envVars.FRONTEND_URL],
     secret: envVars.BETTER_AUTH_SECRET,
     database: prismaAdapter(prisma, {
         provider: "postgresql", // or "mysql", "postgresql", ...etc
@@ -131,8 +132,8 @@ export const auth = betterAuth({
             },
             expiresIn: 2 * 60,
             otpLength: 6
-        }),
-
+        }
+    ),oAuthProxy()
     ],
 
     session: {

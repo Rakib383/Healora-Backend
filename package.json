@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc -p .",
+    "build": "prisma generate && tsc -p . && node scripts/fix-imports.js",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "lint": "pnpm eslint .",

@@ -5,24 +5,6 @@ class RedisService {
 
     private client: RedisClientType | null = null;
     private isConnected: boolean = false;
-    private fallbackHolds = new Map<string, { value: string; expiresAt: number }>();
-
-    private getFallbackHold(key: string): { value: string; expiresAt: number } | null {
-        const entry = this.fallbackHolds.get(key);
-        if (!entry) return null;
-        if (Date.now() >= entry.expiresAt) {
-            this.fallbackHolds.delete(key);
-            return null;
-        }
-        return entry;
-    }
-
-    private setFallbackHold(key: string, value: string, ttlInSeconds: number): void {
-        this.fallbackHolds.set(key, {
-            value,
-            expiresAt: Date.now() + ttlInSeconds * 1000,
-        });
-    }
 
     async connect(): Promise<void> {
 
@@ -101,24 +83,9 @@ class RedisService {
         }
     }
 
-    async setIfAbsent(key: string, value: string, ttlInSeconds: number): Promise<boolean> {
-        if (!this.client || !this.isConnected) {
-            if (this.getFallbackHold(key)) return false;
-            this.setFallbackHold(key, value, ttlInSeconds);
-            return true;
-        }
-        return await this.client.set(key, value, { NX: true, EX: ttlInSeconds }) === "OK";
-    }
-
     async setIfAbsentOrMatches(key: string, value: string, ttlInSeconds: number): Promise<boolean> {
-        if (!this.client || !this.isConnected) {
-            const existing = this.getFallbackHold(key);
-            if (existing && existing.value !== value) return false;
-            this.setFallbackHold(key, value, ttlInSeconds);
-            return true;
-        }
-
-        const updated = await this.client.eval(
+        const client = this.ensureConnection();
+        const updated = await client.eval(
             'local current = redis.call("get", KEYS[1]); if not current or current == ARGV[1] then redis.call("set", KEYS[1], ARGV[1], "EX", tonumber(ARGV[2])); return 1 else return 0 end',
             {
                 keys: [key],
@@ -129,21 +96,12 @@ class RedisService {
     }
 
     async getOwner(key: string): Promise<string | null> {
-        if (!this.client || !this.isConnected) {
-            return this.getFallbackHold(key)?.value ?? null;
-        }
         return await this.get(key);
     }
 
     async deleteIfMatches(key: string, value: string): Promise<boolean> {
-        if (!this.client || !this.isConnected) {
-            const existing = this.getFallbackHold(key);
-            if (!existing || existing.value !== value) return false;
-            this.fallbackHolds.delete(key);
-            return true;
-        }
-
-        const deleted = await this.client.eval(
+        const client = this.ensureConnection();
+        const deleted = await client.eval(
             'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end',
             {
                 keys: [key],
@@ -154,10 +112,6 @@ class RedisService {
     }
 
     async deleteHold(key: string): Promise<void> {
-        this.fallbackHolds.delete(key);
-        if (!this.client || !this.isConnected) {
-            return;
-        }
         await this.delete(key);
     }
 

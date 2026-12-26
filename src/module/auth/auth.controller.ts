@@ -273,10 +273,13 @@ const googleLoginSuccess = catchAsync( async (req:Request,res:Response) => {
 
     const result = await AuthServices.googleLoginSuccess(session)
 
-    const {accessToken,refreshToken} = result
+    const { accessToken, refreshToken } = result
 
-    tokenUtils.setAccessTokenCookie(res,accessToken)
-    tokenUtils.setRefreshTokenCookie(res,refreshToken)
+    tokenUtils.setAccessTokenCookie(res, accessToken)
+    tokenUtils.setRefreshTokenCookie(res, refreshToken)
+    if (session.session?.token) {
+        tokenUtils.setBetterAuthSessionCookie(res, session.session.token)
+    }
 
 
     const isValidRedirectPath = redirectPath.startsWith("/") && !redirectPath.startsWith("//")

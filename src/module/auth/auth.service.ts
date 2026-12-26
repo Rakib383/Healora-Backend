@@ -472,15 +472,23 @@ const googleLoginSuccess = async (session:Record<string,any>) => {
     }
 
     const accessToken = tokenUtils.getAccessToken({
-        userId:session.user.id,
-        role:session.user.role,
-        name:session.user.name
+        userId: session.user.id,
+        role: session.user.role,
+        name: session.user.name,
+        email: session.user.email,
+        status: session.user.status,
+        isDeleted: Boolean(session.user.deletedAt),
+        emailVerified: session.user.emailVerified,
     })
 
     const refreshToken = tokenUtils.getRefreshToken({
-        userId:session.user.id,
-        role:session.user.role,
-        name:session.user.name
+        userId: session.user.id,
+        role: session.user.role,
+        name: session.user.name,
+        email: session.user.email,
+        status: session.user.status,
+        isDeleted: Boolean(session.user.deletedAt),
+        emailVerified: session.user.emailVerified,
     })
 
 return {

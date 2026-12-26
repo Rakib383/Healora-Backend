@@ -1,28 +1,25 @@
-import { NextFunction, Request, Response, Router } from "express";
+import { Router } from "express";
 import { userControllers } from "./user.controller";
-
-import * as z from "zod";
-import { Gender } from "../../generated/prisma/enums";
 import { validateRequest } from "../../shared/validateRequest";
-import { createDoctorZodSchema } from "./user.validation";
+import {
+    createAdminZodSchema,
+    createDoctorZodSchema,
+    updateMyProfileZodSchema,
+} from "./user.validation";
 import { checkAuth } from "../../middleware/checkAuth";
 import { Role } from "../../generated/prisma/enums";
 import { profilePhotoUpload } from "../../config/multer.config";
-import { updateMyProfileZodSchema } from "./user.validation";
-
-
-
-
-
-
-
 
 export const UserRoutes = Router()
 
-
-
-
 UserRoutes.post("/create-doctor", validateRequest(createDoctorZodSchema), userControllers.createDoctor)
+
+UserRoutes.post(
+    "/create-admin",
+    checkAuth(Role.SUPER_ADMIN),
+    validateRequest(createAdminZodSchema),
+    userControllers.createAdmin,
+)
 
 UserRoutes.patch(
     "/me/profile",

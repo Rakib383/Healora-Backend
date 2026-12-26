@@ -20,6 +20,17 @@ export interface ICreateDoctorPayload {
     specialties:string[]
 }
 
+export interface ICreateAdminPayload {
+    password: string;
+    admin: {
+        name: string;
+        email: string;
+        contactNumber?: string;
+        address?: string;
+        profilePhoto?: string;
+    };
+}
+
 export interface IUpdateMyProfilePayload {
     name: string;
     contactNumber?: string | null;

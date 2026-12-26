@@ -6,7 +6,7 @@ model DocumentEmbedding {
     sourceLabel String?
     content     String
     metadata    Json?
-    embedding   Unsupported("vector(4096)")
+    embedding   Unsupported("vector(3072)")
 
     isDeleted Boolean   @default(false)
     deletedAt DateTime?

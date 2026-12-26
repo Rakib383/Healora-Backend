@@ -8,7 +8,6 @@ import { bearer, emailOTP } from "better-auth/plugins";
 import { sendEmail } from "../utils/email";
 
 
-
 export const auth = betterAuth({
     baseURL: envVars.BETTER_AUTH_URL,
     secret: envVars.BETTER_AUTH_SECRET,
@@ -90,12 +89,10 @@ export const auth = betterAuth({
                         return
                     }
 
-                    if(user && user.role === Role.SUPER_ADMIN) {
-                        console.log(`user with email ${email} is a super admin. skipping sending email verification otp`);
+                    if (user.role !== Role.PATIENT) {
+                        console.log(`user with email ${email} has role ${user.role}. skipping sending email verification otp`);
                         return
                     }
-
-                   
 
                     if (user && !user.emailVerified) {
                         sendEmail({
@@ -103,8 +100,8 @@ export const auth = betterAuth({
                             subject: "Verify your email",
                             templateName: "otp",
                             templateData: {
-                                name: user.name ,
-                                otp
+                                name: user.name,
+                                otp,
                             }
                         })
                     }
@@ -125,7 +122,7 @@ export const auth = betterAuth({
                             templateName: "otp",
                             templateData: {
                                 name: user.name,
-                                otp
+                                otp,
                             }
                         })
                     }

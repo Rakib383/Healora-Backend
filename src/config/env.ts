@@ -44,6 +44,8 @@ interface EnvConfig {
         OPENROUTER_API_KEY:string;
         OPENROUTER_EMBEDDING_MODEL:string;
         OPENROUTER_LLM_MODEL:string;
+        GEMINI_API_KEY:string;
+        GEMINI_EMBEDDING_MODEL:string;
     }
 }
 
@@ -128,6 +130,8 @@ const loadEnvVariables = (): EnvConfig => {
             OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY as string,
             OPENROUTER_EMBEDDING_MODEL: process.env.OPENROUTER_EMBEDDING_MODEL as string,
             OPENROUTER_LLM_MODEL: process.env.OPENROUTER_LLM_MODEL as string,
+            GEMINI_API_KEY: process.env.GEMINI_API_KEY as string,
+            GEMINI_EMBEDDING_MODEL: process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001",
         }
 
     }

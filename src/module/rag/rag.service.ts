@@ -41,7 +41,7 @@ export class RAGService {
 
     private async searchDoctorEmbeddings(query: string, limit: number = 5): Promise<EmbeddedDoctorRow[]> {
         const safeLimit = Math.max(1, Math.min(limit, 10));
-        const queryEmbedding = await this.embeddingService.generateEmbedding(query);
+        const queryEmbedding = await this.embeddingService.generateEmbedding(query, "RETRIEVAL_QUERY");
         const vectorLiteral = toVectorLiteral(queryEmbedding);
 
         const rows = await prisma.$queryRaw<EmbeddedDoctorRow[]>(Prisma.sql`

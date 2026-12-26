@@ -115,6 +115,18 @@ const loginUser = async (payload: ILoginUserPayload) => {
 
     }
 
+    if (data.user.needPasswordChange && data.user.emailVerified) {
+        try {
+            await auth.api.requestPasswordResetEmailOTP({
+                body: {
+                    email: data.user.email,
+                },
+            });
+        } catch (emailError) {
+            console.error("Failed to send password reset OTP on login:", emailError);
+        }
+    }
+
 
 
     const accessToken = tokenUtils.getAccessToken({

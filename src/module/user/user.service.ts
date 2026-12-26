@@ -1,10 +1,32 @@
 import status from "http-status";
 import AppError from "../../errorHelpers/appError";
 import { Role, Specialty } from "../../generated/prisma/client";
+import { envVars } from "../../config/env";
 import { auth } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
-import { ICreateDoctorPayload, IUpdateMyProfilePayload } from "./user.interface";
+import { sendEmail } from "../../utils/email";
+import { ICreateAdminPayload, ICreateDoctorPayload, IUpdateMyProfilePayload } from "./user.interface";
 import { IRequestUser } from "../../interfaces/requestUser.interface";
+
+const sendStaffCredentialsEmail = async (params: {
+    name: string;
+    email: string;
+    temporaryPassword: string;
+    roleLabel: "Admin" | "Doctor";
+}) => {
+    await sendEmail({
+        to: params.email,
+        subject: `Your Healora ${params.roleLabel} account credentials`,
+        templateName: "staffCredentials",
+        templateData: {
+            name: params.name,
+            email: params.email,
+            temporaryPassword: params.temporaryPassword,
+            roleLabel: params.roleLabel,
+            loginUrl: `${envVars.FRONTEND_URL}/login`,
+        },
+    });
+};
 
 
 const createDoctor = async (payload:ICreateDoctorPayload) => {
@@ -52,12 +74,13 @@ const createDoctor = async (payload:ICreateDoctorPayload) => {
       const doctor = await prisma.$transaction(async (tx) => {
             const { profilePhoto } = payload.doctor;
 
-            if (profilePhoto) {
-                await tx.user.update({
-                    where: { id: userData.user.id },
-                    data: { image: profilePhoto },
-                });
-            }
+            await tx.user.update({
+                where: { id: userData.user.id },
+                data: {
+                    emailVerified: true,
+                    ...(profilePhoto ? { image: profilePhoto } : {}),
+                },
+            });
 
             const doctorData = await tx.doctor.create({
                 data:{
@@ -135,9 +158,18 @@ const createDoctor = async (payload:ICreateDoctorPayload) => {
             })
 
             return doctor
-
-           
         })
+
+        try {
+            await sendStaffCredentialsEmail({
+                name: payload.doctor.name,
+                email: payload.doctor.email,
+                temporaryPassword: payload.password,
+                roleLabel: "Doctor",
+            });
+        } catch (emailError) {
+            console.error("Failed to send doctor credentials email:", emailError);
+        }
 
         return doctor
         
@@ -247,8 +279,108 @@ const updateMyProfile = async (
 
 
 
+const createAdmin = async (payload: ICreateAdminPayload) => {
+    const normalizedEmail = payload.admin.email.trim().toLowerCase();
+
+    const userExists = await prisma.user.findUnique({
+        where: {
+            email: normalizedEmail,
+        },
+    });
+
+    if (userExists) {
+        throw new AppError(status.CONFLICT, "A user with this email already exists");
+    }
+
+    const userData = await auth.api.signUpEmail({
+        body: {
+            email: normalizedEmail,
+            password: payload.password,
+            role: Role.ADMIN,
+            name: payload.admin.name.trim(),
+            needPasswordChange: true,
+        },
+    });
+
+    try {
+        const admin = await prisma.$transaction(async (tx) => {
+            await tx.user.update({
+                where: { id: userData.user.id },
+                data: {
+                    emailVerified: true,
+                    ...(payload.admin.profilePhoto ? { image: payload.admin.profilePhoto } : {}),
+                },
+            });
+
+            const adminData = await tx.admin.create({
+                data: {
+                    userId: userData.user.id,
+                    contactNumber: payload.admin.contactNumber ?? null,
+                    address: payload.admin.address ?? null,
+                },
+                include: {
+                    user: {
+                        select: {
+                            id: true,
+                            email: true,
+                            name: true,
+                            role: true,
+                            status: true,
+                            emailVerified: true,
+                            image: true,
+                            deletedAt: true,
+                            createdAt: true,
+                            updatedAt: true,
+                        },
+                    },
+                },
+            });
+
+            return {
+                id: adminData.id,
+                userId: adminData.userId,
+                name: adminData.user.name,
+                email: adminData.user.email,
+                profilePhoto: adminData.user.image,
+                contactNumber: adminData.contactNumber,
+                address: adminData.address,
+                isDeleted: Boolean(adminData.user.deletedAt),
+                createdAt: adminData.createdAt,
+                user: {
+                    id: adminData.user.id,
+                    role: adminData.user.role,
+                    status: adminData.user.status,
+                    emailVerified: adminData.user.emailVerified,
+                    isDeleted: Boolean(adminData.user.deletedAt),
+                },
+            };
+        });
+
+        try {
+            await sendStaffCredentialsEmail({
+                name: payload.admin.name,
+                email: normalizedEmail,
+                temporaryPassword: payload.password,
+                roleLabel: "Admin",
+            });
+        } catch (emailError) {
+            console.error("Failed to send admin credentials email:", emailError);
+        }
+
+        return admin;
+    } catch (error) {
+        await prisma.user.delete({
+            where: {
+                id: userData.user.id,
+            },
+        }).catch(() => {});
+        throw error;
+    }
+};
+
 export const userServices = {
     createDoctor,
+    createAdmin,
     updateMyProfile,
 
 }

@@ -24,7 +24,7 @@ export class IndexingService {
 
         try {
 
-            const embedding = await this.embeddingService.generateEmbedding(content);
+            const embedding = await this.embeddingService.generateEmbedding(content, "RETRIEVAL_DOCUMENT");
 
             const vectorLiteral = toVectorLiteral(embedding);
 

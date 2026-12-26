@@ -46,11 +46,11 @@ const normalizeRoleIdentity = (value: unknown): unknown => {
         const user = linkedUser as Record<string, unknown>;
         return {
             ...normalized,
-            name: user.name,
-            email: user.email,
-            profilePhoto: user.image,
-            isDeleted: Boolean(user.deletedAt),
-            deletedAt: user.deletedAt,
+            name: user.name ?? normalized.name,
+            email: user.email ?? normalized.email,
+            profilePhoto: user.image !== undefined ? user.image : normalized.profilePhoto,
+            isDeleted: "deletedAt" in user ? Boolean(user.deletedAt) : normalized.isDeleted,
+            deletedAt: "deletedAt" in user ? user.deletedAt : normalized.deletedAt,
         };
     }
 

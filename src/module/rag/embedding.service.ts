@@ -1,54 +1,46 @@
+import { GoogleGenAI } from "@google/genai";
 import { envVars } from "../../config/env";
 
-export class EmbeddingService {
+export type EmbeddingTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
 
-    private apiKey:string;
-    private apiUrl: string = "https://openrouter.ai/api/v1"
-    private embeddingModel:string;
+export class EmbeddingService {
+    private ai: GoogleGenAI;
+    private embeddingModel: string;
 
     constructor() {
-        this.apiKey = envVars.RAG.OPENROUTER_API_KEY || "";
-        this.embeddingModel = envVars.RAG.OPENROUTER_EMBEDDING_MODEL || "nvidia/nemotron-3.5-embed-8b:free"
+        const apiKey = envVars.RAG.GEMINI_API_KEY || "";
+        this.embeddingModel = envVars.RAG.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
 
-        if(!this.apiKey) {
-            throw new Error("openrouter api key is not set in .env")
+        if (!apiKey) {
+            throw new Error("GEMINI_API_KEY is not set in .env");
         }
+
+        this.ai = new GoogleGenAI({ apiKey });
     }
 
-    async generateEmbedding(text:string) {
+    async generateEmbedding(
+        text: string,
+        taskType: EmbeddingTaskType = "RETRIEVAL_DOCUMENT",
+    ): Promise<number[]> {
         try {
-
-            const response = await fetch(`${this.apiUrl}/embeddings`,{
-                method:"POST",
-                headers:{
-                    Authorization:`Bearer ${this.apiKey}`,
-                    "Content-Type":"application/json"
+            const response = await this.ai.models.embedContent({
+                model: this.embeddingModel,
+                contents: text,
+                config: {
+                    taskType,
                 },
-                body:JSON.stringify({
-                    input:text,
-                    model:this.embeddingModel
-                })
-            })
+            });
 
-            if(!response.ok) {
-                throw new Error(`Openrouter api error:${response.status}`)
+            const values = response.embeddings?.[0]?.values;
+
+            if (!values || values.length === 0) {
+                throw new Error("No embedding data returned from Gemini");
             }
 
-            const data = await response.json()
-
-            if(!data.data || data.data.length == 0) {
-                throw new Error("No embedding data returned")
-            }
-
-            return data.data[0].embedding;
-
-
-            
+            return values;
         } catch (error) {
-            console.log(error);
-
+            console.error("Gemini embedding generation error:", error);
             throw error;
-            
         }
     }
 }

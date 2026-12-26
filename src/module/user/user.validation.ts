@@ -21,6 +21,33 @@ export const createDoctorZodSchema = z.object({
     specialties: z.array(z.uuid(), "specialties must be an array of strings").min(1, "at least one specialty is required ")
 })
 
+export const createAdminZodSchema = z.object({
+    password: z
+        .string("Password is required")
+        .min(8, "Password must be at least 8 characters")
+        .max(128, "Password must be at most 128 characters"),
+    admin: z.object({
+        name: z
+            .string("Name is required")
+            .trim()
+            .min(2, "Name must be at least 2 characters")
+            .max(100, "Name must be at most 100 characters"),
+        email: z.email("Invalid email address"),
+        contactNumber: z.preprocess(
+            (value) => typeof value === "string" ? value.trim() || undefined : value,
+            z.string().min(11, "Contact number must be at least 11 characters").max(14, "Contact number must be at most 14 characters").optional(),
+        ),
+        address: z.preprocess(
+            (value) => typeof value === "string" ? value.trim() || undefined : value,
+            z.string().max(200, "Address must be at most 200 characters").optional(),
+        ),
+        profilePhoto: z.preprocess(
+            (value) => typeof value === "string" ? value.trim() || undefined : value,
+            z.url("Invalid profile photo URL").optional(),
+        ),
+    }),
+})
+
 export const updateMyProfileZodSchema = z.object({
     name: z.string().trim().min(1, "Name is required").max(100, "Name must be at most 100 characters"),
     contactNumber: z.preprocess(

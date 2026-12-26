@@ -23,6 +23,17 @@ const createDoctor = catchAsync(async (req: Request, res: Response) => {
 
 }) 
 
+const createAdmin = catchAsync(async (req: Request, res: Response) => {
+    const result = await userServices.createAdmin(req.body);
+
+    sendResponse(res, {
+        httpStatusCode: status.CREATED,
+        success: true,
+        message: "Admin created successfully",
+        data: result,
+    });
+});
+
 const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
     const user = req.user as IRequestUser;
     const result = await userServices.updateMyProfile(user, req.body, req.file?.path);
@@ -37,5 +48,6 @@ const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
 
 export const userControllers = {
     createDoctor,
+    createAdmin,
     updateMyProfile,
 }

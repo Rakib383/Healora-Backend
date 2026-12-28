@@ -9,7 +9,18 @@ import { jwtUtils } from "../../utils/jwt";
 import { envVars } from "../../config/env";
 import { JwtPayload } from "jsonwebtoken";
 import ms, { StringValue } from "ms";
+import crypto from "crypto";
+import { redisService } from "../../lib/redis";
 import { IChangePasswordPayload, ILoginUserPayload, IRegisterPatientPayload } from "./auth.interface";
+
+const OAUTH_CODE_TTL_SECONDS = 60;
+const getOAuthCodeKey = (code: string) => `oauth_code:${code}`;
+
+interface IGoogleOAuthTokens {
+    accessToken: string;
+    refreshToken: string;
+    sessionToken: string;
+}
 
 
 
@@ -467,18 +478,18 @@ const resetPassword = async (email:string,otp:string,newPassword:string) => {
 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const googleLoginSuccess = async (session:Record<string,any>) => {
+const googleLoginSuccess = async (session: Record<string, any>, fallbackSessionToken?: string) => {
 
     const isPatientExists = await prisma.patient.findUnique({
-        where:{
-            userId:session.user.id
+        where: {
+            userId: session.user.id
         }
     })
 
-    if(!isPatientExists) {
+    if (!isPatientExists) {
         await prisma.patient.create({
-            data:{
-                userId:session.user.id,
+            data: {
+                userId: session.user.id,
             }
         })
     }
@@ -503,12 +514,30 @@ const googleLoginSuccess = async (session:Record<string,any>) => {
         emailVerified: session.user.emailVerified,
     })
 
-return {
-    accessToken,refreshToken
+    const code = crypto.randomUUID()
+    const payload: IGoogleOAuthTokens = {
+        accessToken,
+        refreshToken,
+        sessionToken: session.session?.token || fallbackSessionToken || "",
+    }
+
+    await redisService.set(getOAuthCodeKey(code), JSON.stringify(payload), OAUTH_CODE_TTL_SECONDS)
+
+    return { code }
 }
 
+const exchangeGoogleOAuthCode = async (code: unknown): Promise<IGoogleOAuthTokens> => {
+    if (typeof code !== "string" || !code.trim()) {
+        throw new AppError(status.BAD_REQUEST, "OAuth code is required")
+    }
 
+    const rawPayload = await redisService.getAndDelete(getOAuthCodeKey(code.trim()))
 
+    if (!rawPayload) {
+        throw new AppError(status.UNAUTHORIZED, "Invalid or expired OAuth code")
+    }
+
+    return JSON.parse(rawPayload) as IGoogleOAuthTokens
 }
 
 
@@ -522,6 +551,6 @@ export const AuthServices = {
     verifyEmail,
     resetPassword,
     forgetPassword,
-    googleLoginSuccess
-
+    googleLoginSuccess,
+    exchangeGoogleOAuthCode,
 }

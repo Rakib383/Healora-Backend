@@ -16,20 +16,14 @@ const registerPatient = catchAsync(async (req:Request,res:Response) => {
 
     const result = await AuthServices.registerPatient(payload)
 
-    const { accessToken, refreshToken, token, ...rest } = result
-
-    tokenUtils.setAccessTokenCookie(res, accessToken);
-    tokenUtils.setRefreshTokenCookie(res, refreshToken);
-    // tokenUtils.setBetterAuthSessionCookie(res, token as string)
+    const { user, patient } = result
 
     sendResponse(res,{
         httpStatusCode:status.CREATED,
         success:true,
         message:"patient registered successfully",
-        data: { accessToken, refreshToken, token, ...rest }
+        data: { user, patient }
     })
-
-
 
 }) 
 
@@ -180,15 +174,31 @@ const verifyEmail = catchAsync(async (req: Request, res: Response) => {
 
     const result = await AuthServices.verifyEmail(email, otp)
 
-    if (result.token) {
-        tokenUtils.setBetterAuthSessionCookie(res, result.token);
-    }
-
     sendResponse(res, {
         httpStatusCode: status.OK,
         success: true,
         message: "Email verified successfully",
-        data: { token: result.token }
+        data: {
+            token: result.token,
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken,
+        }
+    })
+})
+
+const resendVerificationOtp = catchAsync(async (req: Request, res: Response) => {
+    const { email } = req.body
+
+    if (typeof email !== "string" || !email.trim()) {
+        throw new AppError(status.BAD_REQUEST, "Email is required")
+    }
+
+    await AuthServices.resendVerificationOtp(email)
+
+    sendResponse(res, {
+        httpStatusCode: status.OK,
+        success: true,
+        message: "Verification OTP sent to email successfully",
     })
 })
 
@@ -314,6 +324,7 @@ export const AuthControllers = {
     changePassword,
     logoutUser,
     verifyEmail,
+    resendVerificationOtp,
     forgetPassword,
     resetPassword,
     googleLogin,

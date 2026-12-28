@@ -36,8 +36,8 @@ export const uploadFileToCloudinary = async (buffer: Buffer, fileName: string): 
 
         cloudinary.uploader.upload_stream({
             resource_type: "auto",
-            public_id: `smart-healthcare/${folder}/${uniqueName}`,
-            folder: `ph-healthcare/${folder}`
+            public_id: `healora/${folder}/${uniqueName}`,
+            folder: `healora/${folder}`
         },
             (error, result) => {
                 if (error) {

@@ -4,149 +4,99 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </head>
-<body style="margin:0;padding:0;background-color:#f0faf6;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:#0f172a;line-height:1.6;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f0faf6;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#f0faf6;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:#0f172a;line-height:1.5;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f0faf6;padding:28px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d1fae5;box-shadow:0 6px 24px rgba(6,95,70,0.08);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d1fae5;box-shadow:0 6px 24px rgba(6,95,70,0.08);">
           <tr>
             <td style="height:4px;background-color:#065f46;font-size:0;line-height:0;">&nbsp;</td>
           </tr>
 
-          <!-- Logo Header -->
+          <!-- Logo -->
           <tr>
-            <td align="center" style="padding:26px 32px 18px;border-bottom:1px solid #ecfdf5;">
+            <td align="center" style="padding:24px 28px 18px;border-bottom:1px solid #ecfdf5;">
               <% if (typeof logoCid !== "undefined" && logoCid) { %>
-                <img src="<%= logoCid %>" alt="Healora" height="36" style="display:block;height:36px;width:auto;border:0;" />
+                <img src="<%= logoCid %>" alt="Healora" height="34" style="display:block;height:34px;width:auto;border:0;" />
               <% } else { %>
-                <span style="font-size:24px;font-weight:800;color:#065f46;">Healora</span>
+                <span style="font-size:22px;font-weight:800;color:#065f46;">Healora</span>
               <% } %>
-            </td>
-          </tr>
-
-          <!-- Title Banner -->
-          <tr>
-            <td align="center" style="background-color:#065f46;padding:24px 32px;color:#ffffff;">
-              <h1 style="margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:0.04em;color:#ffffff;">PAYMENT INVOICE</h1>
-              <p style="margin:0;font-size:14px;color:#d1fae5;">Your Healora Consultation Payment Receipt</p>
             </td>
           </tr>
 
           <!-- Content -->
           <tr>
-            <td style="padding:32px;">
-              <p style="margin:0 0 10px;font-size:17px;font-weight:600;color:#0f172a;">
-                Hello <%= patientName %>,
+            <td style="padding:28px;">
+              <p style="margin:0 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#059669;">
+                Payment Receipt
               </p>
-              <p style="margin:0 0 24px;font-size:14px;color:#475569;">
-                Your payment for your consultation appointment has been successfully processed. Below is your payment receipt.
+              <h1 style="margin:0 0 12px;font-size:21px;font-weight:700;color:#0f172a;">
+                Thank you, <%= patientName %>
+              </h1>
+              <p style="margin:0 0 20px;font-size:14px;color:#475569;">
+                Your appointment payment is confirmed.
               </p>
 
-              <!-- Invoice Details -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #065f46;border-radius:8px;margin-bottom:24px;">
+              <!-- Amount Highlight -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#065f46;border-radius:10px;margin-bottom:20px;">
                 <tr>
-                  <td style="padding:18px 20px;">
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <td align="center" style="padding:18px 16px;">
+                    <div style="font-size:12px;color:#d1fae5;margin-bottom:4px;">Amount Paid</div>
+                    <div style="font-size:28px;font-weight:800;color:#ffffff;"><%= amount.toFixed(2) %> BDT</div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Compact Summary -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #065f46;border-radius:8px;margin-bottom:22px;">
+                <tr>
+                  <td style="padding:14px 18px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
                       <tr>
-                        <td style="padding:5px 0;font-size:14px;font-weight:600;color:#334155;">Invoice ID:</td>
-                        <td align="right" style="padding:5px 0;font-size:14px;font-weight:700;color:#0f172a;"><%= invoiceId %></td>
+                        <td style="padding:5px 0;color:#64748b;">Doctor</td>
+                        <td align="right" style="padding:5px 0;font-weight:600;color:#0f172a;"><%= doctorName %></td>
                       </tr>
                       <tr>
-                        <td style="padding:5px 0;font-size:14px;font-weight:600;color:#334155;">Transaction ID:</td>
-                        <td align="right" style="padding:5px 0;font-size:14px;color:#475569;"><%= transactionId %></td>
+                        <td style="padding:5px 0;color:#64748b;">Appointment Date</td>
+                        <td align="right" style="padding:5px 0;font-weight:600;color:#0f172a;"><%= appointmentDate %></td>
                       </tr>
                       <tr>
-                        <td style="padding:5px 0;font-size:14px;font-weight:600;color:#334155;">Payment Status:</td>
-                        <td align="right" style="padding:5px 0;font-size:14px;font-weight:700;color:#059669;">&#10003; PAID</td>
+                        <td style="padding:5px 0;color:#64748b;">Payment Date</td>
+                        <td align="right" style="padding:5px 0;color:#334155;"><%= paymentDate %></td>
                       </tr>
                       <tr>
-                        <td style="padding:5px 0;font-size:14px;font-weight:600;color:#334155;">Payment Date:</td>
-                        <td align="right" style="padding:5px 0;font-size:14px;color:#475569;"><%= paymentDate %></td>
+                        <td style="padding:5px 0;color:#64748b;">Status</td>
+                        <td align="right" style="padding:5px 0;font-weight:700;color:#059669;">&#10003; Paid</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:5px 0;color:#64748b;">Transaction ID</td>
+                        <td align="right" style="padding:5px 0;font-family:Consolas,'Courier New',monospace;font-size:12px;color:#475569;"><%= transactionId %></td>
                       </tr>
                     </table>
                   </td>
                 </tr>
               </table>
 
-              <!-- Consultation Details -->
-              <p style="margin:0 0 12px;font-size:15px;font-weight:700;color:#065f46;border-bottom:2px solid #d1fae5;padding-bottom:8px;">
-                Consultation Details
-              </p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:24px;">
-                <tr>
-                  <td width="50%" valign="top" style="padding-right:8px;">
-                    <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;">
-                      <div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Doctor</div>
-                      <div style="font-size:14px;font-weight:700;color:#0f172a;"><%= doctorName %></div>
-                    </div>
-                  </td>
-                  <td width="50%" valign="top" style="padding-left:8px;">
-                    <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;">
-                      <div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Appointment Date</div>
-                      <div style="font-size:14px;font-weight:700;color:#0f172a;"><%= appointmentDate %></div>
-                    </div>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Payment Summary -->
-              <p style="margin:0 0 12px;font-size:15px;font-weight:700;color:#065f46;border-bottom:2px solid #d1fae5;padding-bottom:8px;">
-                Payment Summary
-              </p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:18px;">
-                <tr>
-                  <td style="padding:14px 18px;font-size:14px;font-weight:600;color:#334155;">Consultation Fee</td>
-                  <td align="right" style="padding:14px 18px;font-size:14px;font-weight:700;color:#0f172a;"><%= amount.toFixed(2) %> BDT</td>
-                </tr>
-              </table>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#065f46;border-radius:10px;margin-bottom:16px;">
-                <tr>
-                  <td align="center" style="padding:22px 16px;">
-                    <div style="font-size:13px;color:#d1fae5;margin-bottom:6px;">Total Amount Paid</div>
-                    <div style="font-size:32px;font-weight:800;color:#ffffff;"><%= amount.toFixed(2) %> BDT</div>
-                  </td>
-                </tr>
-              </table>
-
-              <div style="background-color:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:12px 16px;border-radius:8px;text-align:center;font-weight:700;font-size:14px;margin-bottom:24px;">
-                &#10003; Payment Confirmed
-              </div>
-
-              <!-- Download Invoice -->
-              <div style="text-align:center;padding:20px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;margin-bottom:22px;">
-                <p style="margin:0 0 14px;font-size:14px;color:#475569;">
-                  Your invoice PDF is attached to this email for your records.
-                </p>
-                <% if (invoiceUrl) { %>
-                  <a href="<%= invoiceUrl %>" style="display:inline-block;background-color:#065f46;color:#ffffff;padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
-                    Download Invoice PDF
-                  </a>
-                <% } %>
-              </div>
-
-              <p style="margin:0 0 10px;font-size:13px;color:#475569;">
-                <strong style="color:#0f172a;">Next Steps:</strong><br />
-                Your appointment has been confirmed. Please log in to your Healora dashboard to view appointment details and prepare for your consultation.
-              </p>
-              <p style="margin:0;font-size:13px;color:#64748b;">
-                If you have any questions regarding this payment, please contact the Healora support team.
-              </p>
+              <% if (invoiceUrl) { %>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td align="center">
+                      <a href="<%= invoiceUrl %>" style="display:inline-block;background-color:#065f46;color:#ffffff;padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+                        Download Invoice PDF
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              <% } %>
             </td>
           </tr>
 
           <!-- Footer -->
           <tr>
-            <td align="center" style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:22px 24px;">
+            <td align="center" style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 24px;">
               <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:#065f46;">Healora Smart Healthcare</p>
-              <p style="margin:0 0 10px;font-size:12px;color:#64748b;">Your Health, Our Priority</p>
-              <% if (typeof frontendUrl !== "undefined" && frontendUrl) { %>
-                <p style="margin:0 0 10px;font-size:12px;">
-                  <a href="<%= frontendUrl %>" style="color:#059669;text-decoration:none;font-weight:600;">Visit Healora</a>
-                </p>
-              <% } %>
               <p style="margin:0;font-size:11px;color:#94a3b8;">
-                &copy; <%= typeof currentYear !== "undefined" ? currentYear : 2026 %> Healora. All rights reserved. This is an automated email; please do not reply directly.
+                &copy; <%= typeof currentYear !== "undefined" ? currentYear : 2026 %> Healora. All rights reserved.
               </p>
             </td>
           </tr>

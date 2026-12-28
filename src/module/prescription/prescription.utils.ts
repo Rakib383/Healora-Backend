@@ -36,24 +36,25 @@ export const generatePrescriptionPDF = async (prescriptionData: PrescriptionData
                 reject(error);
             });
 
-            // Title
-            doc.fontSize(24).font('Helvetica-Bold').text('PRESCRIPTION', {
+            // Brand header
+            doc.fillColor('#065f46').fontSize(22).font('Helvetica-Bold').text('Healora', {
                 align: 'center',
             });
 
-            doc.moveDown(0.5);
+            doc.moveDown(0.3);
             doc
+                .fillColor('#475569')
                 .fontSize(10)
                 .font('Helvetica')
-                .text('Smart Healthcare Services', {
+                .text('Medical Prescription', {
                     align: 'center',
                 });
-            doc.text('Your Health, Our Priority', { align: 'center' });
 
             doc.moveDown(1);
 
             // Horizontal line
-            doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+            doc.strokeColor('#d1fae5').moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+            doc.fillColor('#0f172a');
 
             doc.moveDown(1);
 
@@ -117,8 +118,8 @@ export const generatePrescriptionPDF = async (prescriptionData: PrescriptionData
             doc.moveDown(1);
 
             // Footer
-            doc.fontSize(9).font('Helvetica').text(
-                'This is an electronically generated prescription. Please follow all instructions provided by your doctor.',
+            doc.fillColor('#64748b').fontSize(9).font('Helvetica').text(
+                'Healora Smart Healthcare · Electronically generated prescription.',
                 {
                     align: 'center',
                 }

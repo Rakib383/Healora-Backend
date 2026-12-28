@@ -55,8 +55,8 @@ ${context.join("\n\n")}`;
                 headers: {
                     Authorization: `Bearer ${this.apiKey}`,
                     "Content-Type": "application/json",
-                    "HTTP-Referer": "https://healthcare-management.local",
-                    "X-Title": "Healthcare Management System",
+                    "HTTP-Referer": "https://healora.local",
+                    "X-Title": "Healora",
                 },
                 body: JSON.stringify(bodyPayload),
             });

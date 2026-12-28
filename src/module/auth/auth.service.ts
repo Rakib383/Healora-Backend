@@ -26,18 +26,32 @@ interface IGoogleOAuthTokens {
 
 const registerPatient = async (payload: IRegisterPatientPayload) => {
     const { name, email, password } = payload
+    const normalizedEmail = email.trim().toLowerCase()
+
+    const existingUser = await prisma.user.findUnique({
+        where: {
+            email: normalizedEmail,
+        },
+        select: {
+            id: true,
+        },
+    })
+
+    if (existingUser) {
+        throw new AppError(status.CONFLICT, "An account with this email already exists. Please sign in instead.")
+    }
 
     const data = await auth.api.signUpEmail({
         body: {
-            name,
-            email,
+            name: name.trim(),
+            email: normalizedEmail,
             password
         }
     })
 
     if (!data.user) {
 
-        throw new AppError(status.BAD_REQUEST, "failed to register patient")
+        throw new AppError(status.BAD_REQUEST, "Failed to register patient")
 
     }
 
@@ -88,15 +102,13 @@ const registerPatient = async (payload: IRegisterPatientPayload) => {
         }
 
     } catch (error) {
-
-
         console.log(error);
 
         await prisma.user.delete({
             where: {
                 id: data.user.id
             }
-        })
+        }).catch(() => {})
 
         throw error;
     }
@@ -390,7 +402,56 @@ const verifyEmail = async (email:string,otp:string) => {
         })
     }
 
-    return result
+    const accessToken = tokenUtils.getAccessToken({
+        userId: result.user.id,
+        role: result.user.role,
+        name: result.user.name,
+        email: result.user.email,
+        status: result.user.status,
+        isDeleted: Boolean(result.user.deletedAt),
+        emailVerified: true,
+    })
+
+    const refreshToken = tokenUtils.getRefreshToken({
+        userId: result.user.id,
+        role: result.user.role,
+        name: result.user.name,
+        email: result.user.email,
+        status: result.user.status,
+        isDeleted: Boolean(result.user.deletedAt),
+        emailVerified: true,
+    })
+
+    return {
+        ...result,
+        accessToken,
+        refreshToken,
+    }
+}
+
+const resendVerificationOtp = async (email: string) => {
+    const normalizedEmail = email.trim().toLowerCase()
+
+    const user = await prisma.user.findUnique({
+        where: {
+            email: normalizedEmail,
+        },
+    })
+
+    if (!user || user.deletedAt || user.status === UserStatus.DELETED) {
+        throw new AppError(status.NOT_FOUND, "User not found")
+    }
+
+    if (user.emailVerified) {
+        throw new AppError(status.BAD_REQUEST, "Email is already verified")
+    }
+
+    await auth.api.sendVerificationOTP({
+        body: {
+            email: normalizedEmail,
+            type: "email-verification",
+        },
+    })
 }
 
 
@@ -549,6 +610,7 @@ export const AuthServices = {
     changePassword,
     logoutUser,
     verifyEmail,
+    resendVerificationOtp,
     resetPassword,
     forgetPassword,
     googleLoginSuccess,

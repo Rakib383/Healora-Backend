@@ -19,6 +19,7 @@ AuthRoutes.post("/reset-password",AuthControllers.resetPassword)
 
 AuthRoutes.get("/login/google",AuthControllers.googleLogin)
 AuthRoutes.get("/google/success",AuthControllers.googleLoginSuccess)
+AuthRoutes.post("/google/exchange",AuthControllers.exchangeGoogleOAuthCode)
 AuthRoutes.get("/oauth/error",AuthControllers.handleOAuthError)
 
 

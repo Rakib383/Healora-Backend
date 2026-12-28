@@ -8,6 +8,8 @@ import AppError from "../../errorHelpers/appError";
 import { cookieUtils } from "../../utils/cookie";
 import { envVars } from "../../config/env";
 import { auth } from "../../lib/auth";
+import { redisService } from "../../lib/redis";
+import crypto from "crypto";
 
 
 const registerPatient = catchAsync(async (req:Request,res:Response) => {
@@ -286,9 +288,47 @@ const googleLoginSuccess = catchAsync( async (req:Request,res:Response) => {
 
     const finalRedirectPath = isValidRedirectPath ? redirectPath : "/dashboard"
 
-    res.redirect(`${envVars.FRONTEND_URL}${finalRedirectPath}`)
+    const code = crypto.randomUUID()
+    const oauthPayload = JSON.stringify({
+        accessToken,
+        refreshToken,
+        sessionToken: session.session?.token || sessionToken,
+    })
+
+    await redisService.set(`oauth_code:${code}`, oauthPayload, 60)
+
+    res.redirect(
+        `${envVars.FRONTEND_URL}/api/auth/callback?code=${encodeURIComponent(code)}&redirect=${encodeURIComponent(finalRedirectPath)}`,
+    )
 
     
+})
+
+const exchangeGoogleOAuthCode = catchAsync(async (req: Request, res: Response) => {
+    const { code } = req.body
+
+    if (typeof code !== "string" || !code.trim()) {
+        throw new AppError(status.BAD_REQUEST, "OAuth code is required")
+    }
+
+    const rawPayload = await redisService.getAndDelete(`oauth_code:${code.trim()}`)
+
+    if (!rawPayload) {
+        throw new AppError(status.UNAUTHORIZED, "Invalid or expired OAuth code")
+    }
+
+    const tokens = JSON.parse(rawPayload) as {
+        accessToken: string
+        refreshToken: string
+        sessionToken: string
+    }
+
+    sendResponse(res, {
+        httpStatusCode: status.OK,
+        success: true,
+        message: "OAuth code exchanged successfully",
+        data: tokens,
+    })
 })
 
 
@@ -317,5 +357,6 @@ export const AuthControllers = {
     resetPassword,
     googleLogin,
     googleLoginSuccess,
+    exchangeGoogleOAuthCode,
     handleOAuthError
 }

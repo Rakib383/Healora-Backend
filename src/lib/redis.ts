@@ -111,6 +111,18 @@ class RedisService {
         return deleted === 1;
     }
 
+    async getAndDelete(key: string): Promise<string | null> {
+        const client = this.ensureConnection();
+        const value = await client.eval(
+            'local val = redis.call("get", KEYS[1]); if val then redis.call("del", KEYS[1]); end; return val',
+            {
+                keys: [key],
+                arguments: [],
+            },
+        );
+        return typeof value === "string" ? value : null;
+    }
+
     async deleteHold(key: string): Promise<void> {
         await this.delete(key);
     }

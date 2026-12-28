@@ -150,7 +150,7 @@ const bookAppointment = async (payload: IBookAppointmentPayload, user: IRequestU
                     price_data: {
                         currency: "bdt",
                         product_data: {
-                            name: `appointment with ${doctorData.user.name}`
+                            name: `Appointment with ${/^dr\.?\s/i.test(doctorData.user.name.trim()) ? doctorData.user.name.trim() : `Dr. ${doctorData.user.name.trim()}`}`
                         },
                         unit_amount: doctorData.appointmentFee * 100
                     },
@@ -524,7 +524,7 @@ const initiatePayment = async (appointmentId: string, user: IRequestUser) => {
                 price_data: {
                     currency: "bdt",
                     product_data: {
-                        name: `Appointment with Dr. ${appointmentData.doctor.user.name}`,
+                        name: `Appointment with ${/^dr\.?\s/i.test(appointmentData.doctor.user.name.trim()) ? appointmentData.doctor.user.name.trim() : `Dr. ${appointmentData.doctor.user.name.trim()}`}`,
                     },
                     unit_amount: appointmentData.doctor.appointmentFee * 100,
                 },

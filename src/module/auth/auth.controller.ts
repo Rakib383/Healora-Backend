@@ -78,13 +78,17 @@ const getNewToken = catchAsync(async (req: Request, res: Response) => {
     throw new AppError(status.UNAUTHORIZED,"refresh token is missing")
    }
 
+   if (!betterAuthSessionToken) {
+    throw new AppError(status.UNAUTHORIZED,"session token is missing")
+   }
+
    const result = await AuthServices.getNewToken(refreshToken,betterAuthSessionToken)
 
    const {newAccessToken,newRefreshToken,sessionToken}= result
 
    tokenUtils.setAccessTokenCookie(res,newAccessToken)
    tokenUtils.setRefreshTokenCookie(res,newRefreshToken)
-    // tokenUtils.setBetterAuthSessionCookie(res, sessionToken)
+   tokenUtils.setBetterAuthSessionCookie(res, sessionToken)
 
     sendResponse(res, {
         httpStatusCode: status.OK,

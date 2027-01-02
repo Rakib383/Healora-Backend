@@ -9,6 +9,7 @@ import { IErrorSources, TErrorResponse } from "../interfaces/error.interface";
 import { deleteFileFromCloudinary } from "../config/cloudinary.config";
 import { deleteUploadedFilesFromGlobalErrorHandler } from "../utils/deleteUploadedFilesFromGlobalErrorHandler";
 import { Prisma } from "../generated/prisma/client";
+import AppError from "../errorHelpers/appError";
 import { handlePrismaClientInitializationError, handlePrismaClientKnownRequestError, handlePrismaClientRustPanicError, handlePrismaClientUnknownError, handlePrismaClientValidationError } from "../errorHelpers/handlePrismaErrors";
 
 
@@ -16,7 +17,7 @@ import { handlePrismaClientInitializationError, handlePrismaClientKnownRequestEr
 export const globalErrorHandler = async (err: any, req: Request, res: Response, next: NextFunction) => {
 
     if (envVars.NODE_ENV == "development") {
-        console.log("error from global erro handler", err);
+        console.error("error from global error handler", err);
     }
 
     await deleteUploadedFilesFromGlobalErrorHandler(req)
@@ -78,6 +79,11 @@ export const globalErrorHandler = async (err: any, req: Request, res: Response, 
                 message: issue.message
             })
         })
+    } else if (err instanceof AppError) {
+        statusCode = err.statusCode;
+        message = err.message;
+        stack = err.stack;
+        errorSources = [{ path: "", message: err.message }];
     } else if (err instanceof Error) {
         statusCode = status.INTERNAL_SERVER_ERROR;
         message = err.message;

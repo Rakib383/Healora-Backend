@@ -230,56 +230,90 @@ const getMe = async (user: IRequestUser) => {
 
 const getNewToken = async (refreshToken: string, sessionToken: string) => {
 
-    const isSessionTokenExists = await prisma.session.findUnique({
+    if (!refreshToken) {
+        throw new AppError(status.UNAUTHORIZED, "refresh token is missing")
+    }
+
+    if (!sessionToken) {
+        throw new AppError(status.UNAUTHORIZED, "session token is missing")
+    }
+
+    let decodedSessionToken: string;
+    try {
+        decodedSessionToken = decodeURIComponent(sessionToken);
+    } catch {
+        decodedSessionToken = sessionToken;
+    }
+
+    const rawSessionToken = decodedSessionToken.includes(".")
+        ? decodedSessionToken.split(".")[0]
+        : decodedSessionToken;
+
+    const isSessionTokenExists = await prisma.session.findFirst({
         where: {
-            token: sessionToken
+            token: {
+                in: Array.from(new Set([sessionToken, decodedSessionToken, rawSessionToken])),
+            },
+            expiresAt: {
+                gt: new Date(),
+            },
         },
         include: {
             user: {
-                select: { deletedAt: true, status: true },
+                select: {
+                    id: true,
+                    role: true,
+                    name: true,
+                    email: true,
+                    status: true,
+                    deletedAt: true,
+                    emailVerified: true,
+                },
             },
         },
     })
 
-    if (!isSessionTokenExists) {
-        throw new AppError(status.UNAUTHORIZED, "invalid session token")
+    if (!isSessionTokenExists || !isSessionTokenExists.user) {
+        throw new AppError(status.UNAUTHORIZED, "invalid or expired session token")
     }
 
-    if (isSessionTokenExists.user.deletedAt || isSessionTokenExists.user.status === UserStatus.DELETED) {
+    if (
+        isSessionTokenExists.user.deletedAt
+        || isSessionTokenExists.user.status === UserStatus.DELETED
+        || isSessionTokenExists.user.status === UserStatus.BLOCKED
+    ) {
         throw new AppError(status.UNAUTHORIZED, "invalid session token")
     }
 
     const verifiedRefreshToken = jwtUtils.verifyToken(refreshToken, envVars.REFRESH_TOKEN_SECRET)
 
-    if (!verifiedRefreshToken.success && verifiedRefreshToken.error) {
+    if (!verifiedRefreshToken.success || !verifiedRefreshToken.data) {
         throw new AppError(status.UNAUTHORIZED, "invalid refresh token")
     }
 
     const data = verifiedRefreshToken.data as JwtPayload
+    const refreshUserId = data.userId ?? data.id
 
-    const newAccessToken = tokenUtils.getAccessToken({
-        userId: data.id,
-        role: data.role,
-        name: data.name,
-        email: data.email,
-        status: data.status,
-        isDeleted: Boolean(data.deletedAt) || data.isDeleted === true,
-        emailVerified: data.emailVerified
-    })
+    if (!refreshUserId || refreshUserId !== isSessionTokenExists.user.id) {
+        throw new AppError(status.UNAUTHORIZED, "invalid refresh token")
+    }
 
-    const newRefreshToken = tokenUtils.getRefreshToken({
-        userId: data.userId,
-        role: data.role,
-        name: data.name,
-        email: data.email,
-        status: data.status,
-        isDeleted: Boolean(data.deletedAt) || data.isDeleted === true,
-        emailVerified: data.emailVerified
-    })
+    const tokenPayload = {
+        userId: isSessionTokenExists.user.id,
+        role: isSessionTokenExists.user.role,
+        name: isSessionTokenExists.user.name,
+        email: isSessionTokenExists.user.email,
+        status: isSessionTokenExists.user.status,
+        isDeleted: Boolean(isSessionTokenExists.user.deletedAt),
+        emailVerified: isSessionTokenExists.user.emailVerified,
+    }
+
+    const newAccessToken = tokenUtils.getAccessToken(tokenPayload)
+    const newRefreshToken = tokenUtils.getRefreshToken(tokenPayload)
 
     const updatedSession = await prisma.session.update({
         where: {
-            token: sessionToken
+            id: isSessionTokenExists.id
         },
         data: {
             expiresAt: new Date(Date.now() + ms(envVars.BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN as StringValue))
